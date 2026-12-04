@@ -29,7 +29,25 @@ noteBtn.addEventListener('click', function () {
     }
 })
 
+const themeBtn = document.querySelector('#themeBtn');
 
+themeBtn.addEventListener('click', function () {
+    const root = document.documentElement;
+    const isLight = root.getAttribute('data-bs-theme') === 'light';
+
+    if (isLight) {
+        root.setAttribute('data-bs-theme', 'dark');
+        themeBtn.textContent = "Light mode";
+        themeBtn.setAttribute('aria-pressed', true)
+
+    } else {
+        root.setAttribute('data-bs-theme', 'light');
+        themeBtn.textContent = "Dark mode";
+        themeBtn.setAttribute('aria-pressed', false)
+    }
+
+
+})
 
 // PART C: CARDS FROM THE ARRAY
 // - priceLabel(price): "Free" if 0, "Under $5" if less than 5, else "$" + price.
@@ -41,7 +59,54 @@ noteBtn.addEventListener('click', function () {
 // - Save buttons toggle is-saved, the text Save / Saved and aria-pressed.
 //   #savedCount always shows how many items are saved.
 
+function priceLabel(price) {
+    if (price === 0) {
+        return "Free";
+    } else if (price < 50) {
+        return "Under $50";
+    }
+    return "$" + price;
+}
 
+function cardHTML(t) {
+    return `
+      <div class="col-12 md:col-6 lg:col-4">
+        <div class="card h-100">
+          <div class="card-body d-flex flex-column">
+            <h3 class="card-title">${t.title}</h3>
+            <p>${t.category} · ${priceLabel(t.price)}</p>
+            <button type="button" class="btn-solid theme-primary mt-auto save-btn"
+                    data-id="${t.id}" aria-pressed="false">Save</button>
+          </div>
+        </div>
+      </div>`;
+}
+
+
+
+const tourList = document.querySelector("#tourList");
+tourList.innerHTML = items.map(cardHTML).join("");
+
+
+const savedIds = [];
+const savedCount = document.querySelector("#savedCount");
+
+tourList.addEventListener("click", event => {
+    const btn = event.target.closest(".save-btn");
+    if (!btn) return;
+
+    const id = Number(btn.dataset.id);
+    const isSaved = btn.classList.toggle("is-saved");
+    btn.textContent = isSaved ? "Saved" : "Save";
+    btn.setAttribute("aria-pressed", isSaved);
+
+    if (isSaved) {
+        savedIds.push(id);
+    } else {
+        savedIds.splice(savedIds.indexOf(id), 1);
+    }
+    savedCount.textContent = savedIds.length;
+});
 
 
 
@@ -54,3 +119,44 @@ noteBtn.addEventListener('click', function () {
 // - #count shows "Showing 3 of 8 items". If nothing matches, show a message.
 
 
+let activeCategory = "All";
+let query = "";
+const count = document.querySelector("#count");
+
+function renderTours(list) {
+    if (list.length === 0) {
+        tourList.innerHTML = "<p>No items match your search.</p>";
+    } else {
+        tourList.innerHTML = list.map(cardHTML).join("");
+    }
+    count.textContent = `Showing ${list.length} of ${items.length} items`;
+}
+
+function update() {
+    const shown = items.filter(t =>
+        (activeCategory === "All" || t.category === activeCategory) &&
+        t.title.toLowerCase().includes(query)
+    );
+    renderTours(shown);
+}
+
+update();
+
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.category;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+            const isActive = b === btn;
+            b.classList.toggle("is-active", isActive);
+            b.setAttribute("aria-pressed", isActive);
+        });
+        update();
+    });
+});
+
+const searchBox = document.querySelector("#searchBox");
+searchBox.addEventListener("input", event => {
+    query = event.target.value.toLowerCase();
+    update();
+});
